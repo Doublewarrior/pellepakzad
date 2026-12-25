@@ -1,0 +1,69 @@
+<!doctype html><html lang="fa" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>پله‌سنج</title><style>
+:root{--bg:#e8eef2;--card:#fff;--ink:#14324a;--mut:#5a7184;--acc:#f2b705;--line:#c5d3dd;color-scheme:light}
+@media(prefers-color-scheme:dark){:root{--bg:#0e2233;--card:#163149;--ink:#eaf2f8;--mut:#9fb6c8;--line:#2d4d68;color-scheme:dark}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 Vazirmatn,Tahoma,sans-serif}
+header{background:#14324a;color:#fff;padding:14px 16px;border-bottom:5px solid var(--acc)}h1{margin:0;font-size:21px}
+nav{display:flex;position:sticky;top:0;background:var(--card);border-bottom:1px solid var(--line)}
+nav button{flex:1;padding:12px;border:0;background:none;color:var(--mut);font:inherit;border-bottom:4px solid transparent}
+nav .on{color:var(--ink);font-weight:bold;border-color:var(--acc)}
+main{max-width:640px;margin:auto;padding:12px}.box{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:12px;margin-bottom:12px}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:10px}label{font-size:13px;color:var(--mut)}
+input,select{width:100%;padding:8px;font:inherit;border:1px solid var(--line);border-radius:6px;background:var(--bg);color:var(--ink)}
+table{width:100%;border-collapse:collapse}td{padding:5px 0;border-bottom:1px solid var(--line)}td+td{text-align:left;font-weight:bold}
+h2{font-size:16px;margin:0 0 8px}svg{width:100%;max-height:360px;direction:ltr}.w{color:#c2410c}.ok{color:#15803d}
+</style></head><body><header><h1>پله‌سنج</h1>محاسبهٔ پله، پله‌گرد و مصالح</header>
+<nav id="nav"></nav><main><div class="box g" id="form"></div><div id="out"></div></main>
+<script>
+const F={
+s:[['H','ارتفاع کف تا کف (cm)',320],['r','ارتفاع پلهٔ دلخواه (cm)',17.5],['T','کف‌پله (خالی = خودکار)',''],['W','عرض پله (cm)',120],['type','شکل',[['1','مستقیم'],['2','دو بازو (L یا U)'],['3','سه بازو']]],['t','ضخامت دال (cm)',15]],
+p:[['H','ارتفاع کف تا کف (cm)',300],['r','ارتفاع پلهٔ دلخواه (cm)',18],['D','قطر خارجی (cm)',200],['d','قطر ستون وسط (cm)',11],['A','چرخش کل (درجه)',360],['k','ضخامت ورق کف‌پله (mm)',4],['pt','ضخامت لولهٔ ستون (mm)',5]],
+m:[['fy','فاصلهٔ میلگرد اصلی (cm)',15],['dm','قطر میلگرد اصلی (mm)',14],['fx','فاصلهٔ میلگرد حرارتی (cm)',25],['ds','قطر میلگرد حرارتی (mm)',10],['pc','قیمت بتن هر m³',0],['pb','قیمت میلگرد هر kg',0],['ps','قیمت سنگ هر m²',0],['ph','قیمت نرده هر متر',0]]};
+const V={};for(const k in F)for(const [id,,v] of F[k])V[k+id]=Array.isArray(v)?v[0][0]:v;
+try{Object.assign(V,JSON.parse(localStorage.pelle||'{}'))}catch(e){}
+let tab='s';
+const num=x=>parseFloat(String(x).replace(/[۰-۹]/g,c=>'۰۱۲۳۴۵۶۷۸۹'.indexOf(c)).replace(/[٠-٩]/g,c=>'٠١٢٣٤٥٦٧٨٩'.indexOf(c)).replace(/[٫\/]/,'.'))||0;
+const f=(x,d=1)=>x.toLocaleString('fa-IR',{maximumFractionDigits:d});
+const box=(t,rows)=>`<div class="box"><h2>${t}</h2><table>${rows.map(([a,b])=>`<tr><td>${a}</td><td>${b}</td></tr>`).join('')}</table></div>`;
+const checks=l=>`<div class="box"><h2>کنترل ابعاد</h2>${l.map(([ok,t])=>`<div class="${ok?'ok':'w'}">${ok?'✓':'⚠'} ${t}</div>`).join('')}</div>`;
+const g=(k,id)=>num(V[k+id]);
+function straight(){
+ const H=g('s','H'),W=g('s','W'),t=g('s','t'),fl=g('s','type'),n=Math.ceil(H/g('s','r')-1e-9);
+ if(!(H>0&&W>0&&t>0&&g('s','r')>0&&n>=2*fl&&n<200))return null;
+ const R=H/n,T=g('s','T')||63.5-2*R,per=Math.floor(n/fl),parts=[...Array(fl)].map((_,i)=>per+(i<n%fl?1:0));
+ if(T<=0)return null;
+ const treads=n-fl,run=treads*T,ang=Math.atan(R/T),slope=parts.reduce((a,m)=>a+Math.hypot((m-1)*T,m*R),0),land=fl-1;
+ const landA=land*W*W/1e4;
+ const vol=(slope*W*t+treads*R*T/2*W)/1e6+landA*t/100;
+ return{H,W,R,T,n,parts,treads,run,ang,slope,vol,landA}}
+function calcS(){const s=straight();if(!s)return'<div class="box w">ورودی‌ها را بررسی کنید.</div>';
+ const{R,T,n,W}=s,q=2*R+T;
+ let x=0,y=0,p='M0 0';for(let i=0;i<s.parts[0];i++){y-=R;p+=`V${y}`;if(i<s.parts[0]-1){x+=T;p+=`H${x}`}}
+ return box('نتایج',[['تعداد ارتفاع (قدم)',f(n)],['ارتفاع هر پله',f(R,2)+' cm'],['کف‌پله',f(T,2)+' cm'],['تعداد کف‌پله',f(s.treads)],['پله در هر بازو',s.parts.map(a=>f(a)).join(' + ')],['زاویهٔ شیب',f(s.ang*180/Math.PI)+'°'],['مجموع طول افقی بازوها',f(s.run/100,2)+' m'],['مجموع طول مورب',f(s.slope/100,2)+' m'],['پاگرد (مربعی به عرض پله)',f(s.parts.length-1)]])
+ +`<div class="box"><h2>نمای جانبی بازوی اول</h2><svg viewBox="-10 ${y-10} ${x+20} ${-y+20}"><path d="${p}" fill="none" stroke="currentColor" stroke-width="${Math.max(x,-y)/120}"/></svg></div>`
+ +checks([[R<=18,'ارتفاع پله حداکثر ۱۸'],[T>=28,'کف‌پله حداقل ۲۸'],[q>=62&&q<=65,'رابطهٔ راحتی 2h+b = '+f(q)+' (مطلوب ۶۳ تا ۶۴)'],[W>=110,'عرض حداقل ۱۱۰ (ساختمان عمومی مسکونی)'],[Math.max(...s.parts)<=12,'حداکثر ۱۲ ارتفاع در هر بازو']])}
+function calcP(){
+ const H=g('p','H'),D=g('p','D'),d=g('p','d'),A=g('p','A'),n=Math.ceil(H/g('p','r')-1e-9);
+ if(!(H>0&&d>0&&D>d&&A>0&&g('p','r')>0&&n>1&&n<200&&A/n<90))return'<div class="box w">ورودی‌ها را بررسی کنید.</div>';
+ const R=H/n,th=A/n*Math.PI/180,Ro=D/2,ri=d/2,W=Ro-ri,rw=ri+W*2/3,T=rw*th,head=R*360/(A/n)-R-g('p','k')/10;
+ const area=th/2*(Ro*Ro-ri*ri)/1e4,plate=area*g('p','k')*7.85*n,tp=g('p','pt')/10,pipe=Math.PI*(d-tp)*tp*(H+100)*.00785,rail=Math.hypot(Ro*th*n,H)/100;
+ const P=(r,a)=>`${r*Math.cos(a)} ${r*Math.sin(a)}`;
+ let sv='';for(let i=0;i<Math.min(n,Math.ceil(2*Math.PI/th));i++){const a=i*th,b=a+th;sv+=`<path d="M${P(ri,a)}L${P(Ro,a)}A${Ro} ${Ro} 0 0 1 ${P(Ro,b)}L${P(ri,b)}Z" fill="#f2b70533" stroke="currentColor" stroke-width="${D/250}"/><text x="${rw*Math.cos(a+th/2)}" y="${rw*Math.sin(a+th/2)}" font-size="${D/28}" fill="currentColor" text-anchor="middle">${i+1}</text>`}
+ return box('هندسهٔ پله‌گرد',[['تعداد ارتفاع',f(n)],['ارتفاع هر پله',f(R,2)+' cm'],['زاویهٔ هر پله',f(A/n,2)+'°'],['عرض مفید پله',f(W)+' cm'],['کف‌پله در خط مسیر (⅔ عرض)',f(T)+' cm'],['ارتفاع سرگیر تقریبی',A>360||n*A/n>=360?f(head)+' cm':'بدون دور کامل']])
+ +box('الگوی برش هر پله',[['طول لبهٔ شعاعی',f(W)+' cm'],['قوس بیرونی',f(Ro*th)+' cm'],['وتر بیرونی',f(2*Ro*Math.sin(th/2))+' cm'],['قوس داخلی',f(ri*th)+' cm'],['مساحت هر پله',f(area,3)+' m²']])
+ +box('متریال فلزی (بدون پرتی)',[['وزن ورق کل کف‌پله‌ها',f(plate)+' kg'],['طول ستون (با ۱ متر جان‌پناه)',f((H+100)/100,2)+' m'],['وزن ستون',f(pipe)+' kg'],['طول دست‌انداز مارپیچ',f(rail,2)+' m']])
+ +`<div class="box"><h2>پلان (یک دور)</h2><svg viewBox="${-Ro-5} ${-Ro-5} ${D+10} ${D+10}">${sv}<circle r="${ri}" fill="currentColor"/></svg></div>`
+ +checks([[R<=20,'ارتفاع پله حداکثر ۲۰'],[T>=23,'کف‌پله در خط مسیر حداقل ۲۳'],[W>=70,'عرض مفید حداقل ۷۰'],[A<360||head>=200,'سرگیر حداقل ۲۰۰']])}
+function calcM(){const s=straight();if(!s)return'<div class="box w">ابعاد برگهٔ «پله» را بررسی کنید.</div>';
+ const fy=g('m','fy'),fx=g('m','fx');if(!(fy>0&&fx>0))return'<div class="box w">فاصلهٔ میلگردها را وارد کنید.</div>';
+ const L=s.slope/100,w=s.W/100,kg=d=>d*d/162;
+ const main=(Math.ceil(s.W/fy)+1)*L*1.1*kg(g('m','dm')),sec=(Math.ceil(s.slope/fx)+1)*w*1.1*kg(g('m','ds'));
+ const stone=(s.treads*(s.T+3)+s.n*s.R)*s.W/1e4+s.landA,rail=L+(s.parts.length-1)*w;
+ const c=[s.vol*g('m','pc'),(main+sec)*g('m','pb'),stone*g('m','ps'),rail*g('m','ph')];
+ return box('برآورد پلهٔ بتنی',[['حجم بتن (دال + پله + پاگرد)',f(s.vol,2)+' m³'],['میلگرد اصلی بازوها',f(main)+' kg'],['میلگرد حرارتی بازوها',f(sec)+' kg'],['سنگ کف و پیشانی',f(stone,2)+' m²'],['طول نرده',f(rail,2)+' m']])
+ +box('هزینه (واحد پول ورودی شما)',[['بتن',f(c[0],0)],['میلگرد',f(c[1],0)],['سنگ',f(c[2],0)],['نرده',f(c[3],0)],['جمع',f(c[0]+c[1]+c[2]+c[3],0)]])}
+const calc=()=>{out.innerHTML=({s:calcS,p:calcP,m:calcM})[tab]()+'<div class="box">نتایج برآوردی است. ضوابط را با آخرین مقررات ملی ساختمان تطبیق دهید؛ طراحی سازه و میلگرد باید به تأیید مهندس محاسب برسد. میلگرد پاگرد، خم، مهار و اتصالات لحاظ نشده است.</div>'};
+function show(){nav.innerHTML=[['s','پله'],['p','پله‌گرد'],['m','مصالح و هزینه']].map(([k,n])=>`<button class="${k==tab?'on':''}" onclick="tab='${k}';show()">${n}</button>`).join('');
+ form.innerHTML=F[tab].map(([id,l,v])=>`<label>${l}${Array.isArray(v)?`<select data-k="${tab+id}">${v.map(([a,b])=>`<option value="${a}" ${V[tab+id]==a?'selected':''}>${b}</option>`).join('')}</select>`:`<input inputmode="decimal" data-k="${tab+id}" value="${V[tab+id]}">`}</label>`).join('');calc()}
+form.oninput=e=>{V[e.target.dataset.k]=e.target.value;try{localStorage.pelle=JSON.stringify(V)}catch(x){}calc()};
+show();
+</script></body></html>

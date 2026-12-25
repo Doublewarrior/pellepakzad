@@ -1,0 +1,6 @@
+plugins { id 'com.android.application' version '8.5.2' }
+android {
+  namespace 'ir.pelleh.calc'
+  compileSdk 34
+  defaultConfig { applicationId 'ir.pelleh.calc'; minSdk 24; targetSdk 34; versionCode 1; versionName '1.0' }
+}
